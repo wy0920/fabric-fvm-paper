@@ -15,6 +15,12 @@ and the consolidated Proposition 1 result
 `FVMNew.E2E.theorem1_e2e` states the following for the four-field finite-volume
 scheme.
 
+The free-water storage weight is the constant `rho * (1 - eps0)`, the sorption
+rate uses `(1 - eps0)`, and the thermodynamic weights are
+`muT = alphaT / (lam * (1 - eps0))` and `muC = alphaCa / (1 - eps0)`.
+Accordingly, the former layer-dependent storage coefficient and the associated
+mismatch terms are absent from the scheme and its error equations.
+
 * Given a sampled exact solution satisfying the explicit range, regularity,
   quadrature and radial-PDE interfaces, an admissible initial state, and the
   sampled macroscopic truncation bounds `TruncationHyp`, the scheme admits a
@@ -49,7 +55,7 @@ collects all three clauses of Proposition 1:
   `kappa_r (alpha_T, -alpha_C)^T (alpha_T, -alpha_C)`.
 * **Discrete conservation.** `Proposition1Conservation` states the radial
   mean balance `delta_t C_f = qhat`, the sorption identity
-  `Gamma_s = (1 - eps) delta_t C_f`, exact condensation cancellation, and
+  `Gamma_s = (1 - eps0) delta_t C_f`, exact condensation cancellation, and
   latent-heat consistency for every solution of the twelve-row scheme.
 
 ## Scope

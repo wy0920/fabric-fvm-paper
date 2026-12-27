@@ -33,7 +33,7 @@ def hatQ (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm)
 /-- Linearized sorption rate with zero old-level datum. -/
 def hatGamS (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm)
     (l j : ℕ) (dCfp : ℕ → ℕ → ℝ) : ℝ :=
-  (1 - epsN pm S.W l j) * hatQ m pm S l j dCfp
+  (1 - pm.eps0) * hatQ m pm S l j dCfp
 
 /-- Homogeneous macro equations at step `l+1` around the layer-`l` state. -/
 structure HomogeneousMacro (m : MeshSpec) (pm : PhysModel)
@@ -59,7 +59,7 @@ structure HomogeneousMacro (m : MeshSpec) (pm : PhysModel)
       - divX m.dx (fun i => Dface pm S.W l i) j * DeltaX m.dx dCa j
       - (hatGam pm S l j dT dCa + hatGamS m pm S l j dCfp)
   free_interior : ∀ j, 1 ≤ j → j ≤ m.M - 1 →
-    rhoSN pm S.W l j * (dW j / m.dt) =
+    rhoFree pm * (dW j / m.dt) =
       diffDiv m.dx (fun i => dwFace pm S.W l i) dW j
       - divX m.dx (fun i => dwFace pm S.W l i) j * DeltaX m.dx dW j
       + hatGam pm S l j dT dCa
@@ -93,11 +93,11 @@ structure HomogeneousMacro (m : MeshSpec) (pm : PhysModel)
           - Dnode pm S.W l m.M * dxDiff m.dx dCa (m.M - 1))
       - (hatGam pm S l m.M dT dCa + hatGamS m pm S l m.M dCfp)
   free_left :
-    rhoSN pm S.W l 0 * (dW 0 / m.dt) =
+    rhoFree pm * (dW 0 / m.dt) =
       (2 / m.dx) * dwFace pm S.W l 0 * dxDiff m.dx dW 0
       + hatGam pm S l 0 dT dCa
   free_right :
-    rhoSN pm S.W l m.M * (dW m.M / m.dt) =
+    rhoFree pm * (dW m.M / m.dt) =
       -(2 / m.dx) * dwFace pm S.W l (m.M - 1) * dxDiff m.dx dW (m.M - 1)
       + hatGam pm S l m.M dT dCa
 

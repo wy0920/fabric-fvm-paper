@@ -84,7 +84,7 @@ theorem abs_J5lag_le_closed (h : H1H2H3 m pm) (ex : ExactSolutionData m pm)
       (normL2Sq m (errW ex S k) + normXRSq m (errEta ex S k)) := by
   let b : Grid := fun j => (cvN m pm S.W S.Cfp k j - cvN m pm ex.Wex ex.Cfex k j) * dtDiff m.dt ex.Tex k j * muT m pm S k j
   let c : Grid := fun j => (epsN pm S.W k j - epsN pm ex.Wex k j) * dtDiff m.dt ex.Caex k j * muC m pm S k j
-  let d : Grid := fun j => (rhoSN pm S.W k j - rhoSN pm ex.Wex k j) * dtDiff m.dt ex.Wex k j
+  let d : Grid := fun _ => 0
   let T := dtErrT m ex S k
   let A := dtErrCa m ex S k
   let V := dtErrW m ex S k
@@ -127,7 +127,6 @@ theorem abs_J5lag_le_closed (h : H1H2H3 m pm) (ex : ExactSolutionData m pm)
     change |cvN m pm S.W S.Cfp k j-cvN m pm ex.Wex ex.Cfex k j| ≤ h.CvLip*X at hb0
     change |epsN pm S.W k j - epsN pm ex.Wex k j| ≤ h.epsLip*|w j| at heps
     have hc0 := heps.trans (mul_le_mul_of_nonneg_left hX h.epsLip_nonneg)
-    have hρ : rhoSN pm S.W k j - rhoSN pm ex.Wex k j = -pm.rho * (epsN pm S.W k j - epsN pm ex.Wex k j) := by unfold rhoSN; ring
     have hT := hdt _ _ j (r.T_time k hk j hj)
     have hA := hdt _ _ j (r.Ca_time k hk j hj)
     have hV := hdt _ _ j (r.W_time k hk j hj)
@@ -144,18 +143,29 @@ theorem abs_J5lag_le_closed (h : H1H2H3 m pm) (ex : ExactSolutionData m pm)
       calc _ ≤ ((h.epsLip*X)*r.ECat)*(h.alphaCaMax/(1-pm.eps0)) := by gcongr
            _ = _ := by unfold j5LagCa; ring
     have hδ : |d j| ≤ j5LagW h r * X := by
-      dsimp only [d]; rw [hρ,abs_mul,abs_mul,abs_neg]
-      calc _ ≤ (|pm.rho| * (h.epsLip*X))*r.EWt := by gcongr
-           _ = _ := by unfold j5LagW; ring
+      dsimp only [d]
+      rw [abs_zero]
+      unfold j5LagW
+      exact mul_nonneg (mul_nonneg (mul_nonneg (abs_nonneg _) h.epsLip_nonneg)
+        r.EWt_nonneg) hx0
     have hmT := (abs_nonneg _).trans hmt
     have hmC := (abs_nonneg _).trans hmc
     exact lag_three hε (mul_nonneg (mul_nonneg h.CvLip_nonneg r.ETt_nonneg) hmT)
       (mul_nonneg (mul_nonneg h.epsLip_nonneg r.ECat_nonneg) hmC)
       (mul_nonneg (mul_nonneg (abs_nonneg _) h.epsLip_nonneg) r.EWt_nonneg)
       (normRadSq_nonneg _ _) hβ hγ hδ
-  have hh := lagTrap_bound _ _ hnode
+  have hnode' : ∀ j ≤ m.M,
+      |b j * T j + c j * A j|
+        ≤ ε * ((T j) ^ 2 + (A j) ^ 2 + (V j) ^ 2)
+          + j5LagCoeff h r ε * ((w j) ^ 2 + R j) := by
+    intro j hj
+    simpa only [d, zero_mul, add_zero] using hnode j hj
+  have hh := lagTrap_bound (fun j => b j * T j + c j * A j) _ hnode'
   conv_rhs at hh => simp only [lagTrap_add, lagTrap_mul, lagTrap_sq]
-  change |J5lag m pm ex S k| ≤ ε * (normL2Sq m T + normL2Sq m A + normL2Sq m V) + _ at hh
+  have hlag : lagTrap m (fun j => b j * T j + c j * A j) = J5lag m pm ex S k := by
+    unfold lagTrap J5lag
+    rfl
+  rw [hlag] at hh
   apply hh.trans (add_le_add_left (mul_le_mul_of_nonneg_left _ hε.le) _)
   exact le_add_of_nonneg_right (mul_nonneg (by positivity) (normXRSq_nonneg _ _))
 

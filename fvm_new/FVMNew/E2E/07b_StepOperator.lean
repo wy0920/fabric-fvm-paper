@@ -48,7 +48,7 @@ def stepRowW (x : StepNodes m) (j : ℕ) : ℝ :=
   let W := stepW m x
   let D := dwFace pm S.W l
   let source := hatGam pm S l j (stepT m x) (stepCa m x)
-  rhoSN pm S.W l j * (W j/m.dt) - (if j=0 then (2/m.dx)*D 0*dxDiff m.dx W 0 + source
+  rhoFree pm * (W j/m.dt) - (if j=0 then (2/m.dx)*D 0*dxDiff m.dx W 0 + source
     else if j=m.M then -(2/m.dx)*D (m.M-1)*dxDiff m.dx W (m.M-1) + source
     else diffDiv m.dx D W j - divX m.dx D j * DeltaX m.dx W j + source)
 

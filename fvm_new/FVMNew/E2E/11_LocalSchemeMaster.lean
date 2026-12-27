@@ -166,20 +166,18 @@ theorem weighted_water_interior_eq (S : FourVarSolution m pm)
     (hs : SchemeOnPrefix m pm S r) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) (hkr : k ≤ r := by omega) :
     m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-        * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+        * (rhoFree pm * (dtErrW m ex S k j) ^ 2)
       = m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
         * dtErrW m ex S k j
         * (rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
             - rhsWInt m pm S.T S.Ca S.W k j
-            + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-                * dtDiff m.dt ex.Wex k j
             + R3ex m pm ex k j) := by
   calc
     m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-        * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+        * (rhoFree pm * (dtErrW m ex S k j) ^ 2)
         = m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (dtErrW m ex S k j
-              * (rhoSN pm S.W k j * dtErrW m ex S k j)) := by
+              * (rhoFree pm * dtErrW m ex S k j)) := by
           congr 1
           apply Finset.sum_congr rfl
           intro j hj
@@ -188,8 +186,6 @@ theorem weighted_water_interior_eq (S : FourVarSolution m pm)
           * dtErrW m ex S k j
           * (rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
               - rhsWInt m pm S.T S.Ca S.W k j
-              + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-                  * dtDiff m.dt ex.Wex k j
               + R3ex m pm ex k j) := by
           congr 1
           apply Finset.sum_congr rfl
@@ -305,49 +301,41 @@ theorem weighted_vapor_right_eq (S : FourVarSolution m pm)
 theorem weighted_water_left_eq (S : FourVarSolution m pm)
     (hs : SchemeOnPrefix m pm S r) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) (hkr : k ≤ r := by omega) :
-    m.dx / 2 * (rhoSN pm S.W k 0 * (dtErrW m ex S k 0) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k 0) ^ 2)
       = m.dx / 2 * dtErrW m ex S k 0
         * (rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
             - rhsWLeft m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0)
-                * dtDiff m.dt ex.Wex k 0
             + R3Lex m pm ex k) := by
   have h := congrArg (fun x : ℝ =>
       (m.dx / 2) * dtErrW m ex S k 0 * x)
     (free_water_error_left (m := m) (pm := pm) S hs ex hk)
   calc
-    m.dx / 2 * (rhoSN pm S.W k 0 * (dtErrW m ex S k 0) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k 0) ^ 2)
         = (m.dx / 2) * dtErrW m ex S k 0
-            * (rhoSN pm S.W k 0 * dtErrW m ex S k 0) := by ring
+            * (rhoFree pm * dtErrW m ex S k 0) := by ring
     _ = (m.dx / 2) * dtErrW m ex S k 0
           * (rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
               - rhsWLeft m pm S.T S.Ca S.W k
-              + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0)
-                  * dtDiff m.dt ex.Wex k 0
               + R3Lex m pm ex k) := h
 
 theorem weighted_water_right_eq (S : FourVarSolution m pm)
     (hs : SchemeOnPrefix m pm S r) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) (hkr : k ≤ r := by omega) :
-    m.dx / 2 * (rhoSN pm S.W k m.M * (dtErrW m ex S k m.M) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k m.M) ^ 2)
       = m.dx / 2 * dtErrW m ex S k m.M
         * (rhsWRight m pm ex.Tex ex.Caex ex.Wex k
             - rhsWRight m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-                * dtDiff m.dt ex.Wex k m.M
             + R3Rex m pm ex k) := by
   have h := congrArg (fun x : ℝ =>
       (m.dx / 2) * dtErrW m ex S k m.M * x)
     (free_water_error_right (m := m) (pm := pm) S hs ex hk)
   calc
-    m.dx / 2 * (rhoSN pm S.W k m.M * (dtErrW m ex S k m.M) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k m.M) ^ 2)
         = (m.dx / 2) * dtErrW m ex S k m.M
-            * (rhoSN pm S.W k m.M * dtErrW m ex S k m.M) := by ring
+            * (rhoFree pm * dtErrW m ex S k m.M) := by ring
     _ = (m.dx / 2) * dtErrW m ex S k m.M
           * (rhsWRight m pm ex.Tex ex.Caex ex.Wex k
               - rhsWRight m pm S.T S.Ca S.W k
-              + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-                  * dtDiff m.dt ex.Wex k m.M
               + R3Rex m pm ex k) := h
 
 /- Fixed-mesh prefix version of 08b_MasterAssembly.storage_raw_eq. -/
@@ -368,18 +356,18 @@ theorem storage_raw_eq (S : FourVarSolution m pm)
         + m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2)
         + m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-          * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+          * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
     unfold storageInterior
     have hsum : (∑ j ∈ Finset.Icc 1 (m.M - 1),
           (cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2
             + epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2
-            + rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2))
+            + rhoFree pm * (dtErrW m ex S k j) ^ 2))
         = ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2)
           + ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
             * (epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2)
           + ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-            * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+            * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
       conv_lhs => rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
       have hA : (∑ j ∈ Finset.Icc 1 (m.M - 1),
             cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2)
@@ -398,9 +386,9 @@ theorem storage_raw_eq (S : FourVarSolution m pm)
         rw [htw j hj]
         ring
       have hC : (∑ j ∈ Finset.Icc 1 (m.M - 1),
-            rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+            rhoFree pm * (dtErrW m ex S k j) ^ 2)
           = ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-            * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+            * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
         apply Finset.sum_congr rfl
         intro j hj
         rw [htw j hj]

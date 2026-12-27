@@ -18,7 +18,7 @@ This module collects all three clauses of Proposition 1 in one summary theorem,
   positive-semidefinite matrix `kappa_r (alpha_T, -alpha_C)^T
   (alpha_T, -alpha_C)`.
 * `Proposition1Conservation`: for a four-field discrete solution, the radial
-  mean satisfies `delta_t C_f = qhat`, `Gamma_s = (1 - eps) delta_t C_f`,
+  mean satisfies `delta_t C_f = qhat`, `Gamma_s = (1 - eps0) delta_t C_f`,
   the condensation terms cancel between the vapor and free-water equations,
   and the latent-heat source distributes over the total phase-exchange rate.
 -/
@@ -75,7 +75,7 @@ structure Proposition1Conservation (m : MeshSpec) (pm : PhysModel) : Prop where
   sorption_step : ∀ (S : FourVarSolution m pm), FourVarSchemeEqs m pm S →
     ∀ k < m.N, ∀ j ≤ m.M,
       gamS m pm S.W S.Cfp k j =
-        (1 - epsN pm S.W k j) *
+        (1 - pm.eps0) *
           ((cfAvg m S.Cfp (k + 1) j - cfAvg m S.Cfp k j) / m.dt)
   condensation_cancel : ∀ (S : FourVarSolution m pm), FourVarSchemeEqs m pm S →
     ∀ k < m.N, ∀ j ≤ m.M,
@@ -177,8 +177,8 @@ theorem proposition1_conservation (m : MeshSpec) (pm : PhysModel) :
       rw [cfAvg_step S hs hk hj]
       field_simp [m.dt_pos.ne']
     calc
-      gamS m pm S.W S.Cfp k j = (1 - epsN pm S.W k j) * qHat m pm S.Cfp k j := rfl
-      _ = (1 - epsN pm S.W k j) *
+      gamS m pm S.W S.Cfp k j = (1 - pm.eps0) * qHat m pm S.Cfp k j := rfl
+      _ = (1 - pm.eps0) *
           ((cfAvg m S.Cfp (k + 1) j - cfAvg m S.Cfp k j) / m.dt) := by rw [hstep]
   · intro S _ k _ j _
     ring
@@ -199,8 +199,8 @@ theorem proposition1_e2e (m : MeshSpec) (pm : PhysModel)
     (hlast : Ar m.Mr pm.df m.dt m.dr phi (m.Mr - 1) =
       betaR pm.df m.dt m.dr (m.Mr - 1)) :
     Proposition1Radial m pm phi ∧
-      (∀ {eps kappa aT aC lam : ℝ}, lam ≠ 0 → 1 - eps ≠ 0 →
-        Proposition1Coupling eps kappa aT aC lam) ∧
+      (∀ {kappa aT aC lam : ℝ}, lam ≠ 0 → 1 - pm.eps0 ≠ 0 →
+        Proposition1Coupling pm.eps0 kappa aT aC lam) ∧
       Proposition1Conservation m pm :=
   ⟨proposition1_radial m pm hdf hphi hrow0 hrow hlast,
     fun hlam heps => proposition1_coupling hlam heps,

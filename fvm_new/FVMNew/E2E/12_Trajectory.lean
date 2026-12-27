@@ -43,7 +43,7 @@ theorem stepInstall_indHyp_iff (ex : ExactSolutionData m pm) (S : FourVarSolutio
 local macro "prefix_rows" : tactic => `(tactic|
   simp only [StepActual.energy_interior,StepActual.vapor_interior,StepActual.free_interior,StepActual.energy_left,StepActual.energy_right,
     StepActual.vapor_left,StepActual.vapor_right,StepActual.free_left,StepActual.free_right,StepActual.radial_center,StepActual.radial_interior,StepActual.radial_surface,
-    stepInstall,dtDiff,gamLin,gamS,qHat,gamN,dTGamN,HGamN,cvN,cfAvg,Acoef,Bcoef,epsFace,uDisc,keFace,keN,Dface,Dnode,dwFace,dwN,rhoSN,epsN, *])
+    stepInstall,dtDiff,gamLin,gamS,qHat,gamN,dTGamN,HGamN,cvN,cfAvg,Acoef,Bcoef,epsFace,uDisc,keFace,keN,Dface,Dnode,dwFace,dwN,rhoFree,epsN, *])
 
 /-- Earlier scheme rows are independent of the proposed layer `l+1`. -/
 theorem stepInstall_schemeAt_iff (S : FourVarSolution m pm) (l : ℕ) (x : StepNodes m) {k : ℕ} (hk : k < l) :

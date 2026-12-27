@@ -15,7 +15,7 @@ def stepOldPhase (S : FourVarSolution m pm) (l j : ℕ) :=
 
 /-- Old surface-storage contribution to the conservative sorption rate. -/
 def stepOldSorption (S : FourVarSolution m pm) (l j : ℕ) :=
-  -(1 - epsN pm S.W l j) * (2/m.Rf^2) * e2eRadW m m.Mr * (S.Cfp l j m.Mr / m.dt)
+  -(1 - pm.eps0) * (2/m.Rf^2) * e2eRadW m m.Mr * (S.Cfp l j m.Mr / m.dt)
 
 /-- Frozen part of the surface isotherm Taylor polynomial. -/
 def stepOldSurface (S : FourVarSolution m pm) (l j : ℕ) :=
@@ -41,7 +41,7 @@ def stepRHSCa (S : FourVarSolution m pm) (l j : ℕ) :=
   epsN pm S.W l j * (S.Ca l j / m.dt) - (stepOldPhase S l j + stepOldSorption S l j) +
     (if j = 0 then (2/m.dx)*(pm.Cain (l+1)/pm.Rd0) else if j = m.M then (2/m.dx)*(pm.Caenv (l+1)/(pm.Rd1+1/pm.hc)) else 0)
 
-def stepRHSW (S : FourVarSolution m pm) (l j : ℕ) := rhoSN pm S.W l j * (S.W l j / m.dt) + stepOldPhase S l j
+def stepRHSW (S : FourVarSolution m pm) (l j : ℕ) := rhoFree pm * (S.W l j / m.dt) + stepOldPhase S l j
 
 def stepRHSF (S : FourVarSolution m pm) (l j i : ℕ) := if i = m.Mr then stepOldSurface S l j else S.Cfp l j i / m.dt
 
@@ -67,7 +67,7 @@ def vapor_interior (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm) (k
       - (gamLin pm S.T S.Ca S.W k j + gamS m pm S.W S.Cfp k j)
 
 def free_interior (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm) (k j : ℕ) : Prop :=
-    rhoSN pm S.W k j * dtDiff m.dt S.W k j =
+    rhoFree pm * dtDiff m.dt S.W k j =
       diffDiv m.dx (fun i => dwFace pm S.W k i) (S.W (k + 1)) j
       - divX m.dx (fun i => dwFace pm S.W k i) j *
           DeltaX m.dx (S.W (k + 1)) j
@@ -109,12 +109,12 @@ def vapor_right (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm) (k  :
       - (gamLin pm S.T S.Ca S.W k m.M + gamS m pm S.W S.Cfp k m.M)
 
 def free_left (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm) (k  : ℕ) : Prop :=
-    rhoSN pm S.W k 0 * dtDiff m.dt S.W k 0 =
+    rhoFree pm * dtDiff m.dt S.W k 0 =
       (2 / m.dx) * dwFace pm S.W k 0 * dxDiff m.dx (S.W (k + 1)) 0
       + gamLin pm S.T S.Ca S.W k 0
 
 def free_right (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm) (k  : ℕ) : Prop :=
-    rhoSN pm S.W k m.M * dtDiff m.dt S.W k m.M =
+    rhoFree pm * dtDiff m.dt S.W k m.M =
       -(2 / m.dx) * dwFace pm S.W k (m.M - 1) *
           dxDiff m.dx (S.W (k + 1)) (m.M - 1)
       + gamLin pm S.T S.Ca S.W k m.M
@@ -204,7 +204,7 @@ private theorem stepOp_eq_rhs_iff_rows (S : FourVarSolution m pm) (l : ℕ) (x :
 
 local macro "step_affine" : tactic => `(tactic|
   (simp only [stepInstall,dtDiff,gamLin,hatGam,gamS,qHat,hatGamS,hatQ,stepOldPhase,stepOldSorption,stepOldSurface,
-      fluxDiv,divX,diffDiv,gamN,dTGamN,HGamN,cvN,cfAvg,Acoef,Bcoef,epsFace,uDisc,keFace,keN,Dface,Dnode,dwFace,dwN,rhoSN,epsN,
+      fluxDiv,divX,diffDiv,gamN,dTGamN,HGamN,cvN,cfAvg,Acoef,Bcoef,epsFace,uDisc,keFace,keN,Dface,Dnode,dwFace,dwN,rhoFree,epsN,
       Nat.left_eq_add, Nat.one_ne_zero, Nat.zero_ne_one, ite_false,ite_true, Nat.cast_zero,zero_mul, add_zero]
    constructor <;> intro eqn <;> linear_combination eqn))
 

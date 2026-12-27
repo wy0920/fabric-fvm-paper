@@ -11,7 +11,7 @@ import FVMNew.Model
 
 这两者是 master tested inequality（tex 748–757）的**测试函数**里的权：
 
-`⟨C_v^k δ_t e, μ_T^k δ_t e⟩ + ⟨ε^k δ_t ξ, μ_C^k δ_t ξ⟩ + ⟨ρ_s^k δ_t ζ, δ_t ζ⟩ ≤ Σ_r J_r^k`。
+`⟨C_v^k δ_t e, μ_T^k δ_t e⟩ + ⟨ε^k δ_t ξ, μ_C^k δ_t ξ⟩ + ⟨ρ(1−ε₀) δ_t ζ, δ_t ζ⟩ ≤ Σ_r J_r^k`。
 
 它们此前在 Lean 模型中缺失（`DiscCoeffs` / `NewCoeffs` / `Params` 都没有对应字段）。
 本文件补上定义与连接恒等式 `λ(1−ε)μ_T = α_T`、`(1−ε)μ_C = α_{C_a}`（tex 第 814 行用到）。

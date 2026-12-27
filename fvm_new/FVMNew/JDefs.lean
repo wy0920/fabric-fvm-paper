@@ -133,16 +133,17 @@ def J4 (dx dt : ℝ) (M : ℕ) (co : DiscCoeffs M N) (nc : NewCoeffs M N)
 `⟨ΔΓ_ce^{k+1}, λ^kμ_T^kδ_t e − μ_C^kδ_t ξ + δ_t ζ⟩
  + ⟨[C_v^k − C_v(t_k)]δ_t T(t_{k+1/2}), μ_T^kδ_t e⟩
  + ⟨[ε^k − ε(t_k)]δ_t C_a(t_{k+1/2}), μ_C^kδ_t ξ⟩
- + ⟨[ρ_s^k − ρ_s(t_k)]δ_t \tilde W(t_{k+1/2}), δ_t ζ⟩
  + Δx Σ_{j∈Ico 1 M}(R̂_{1,j} μ_{T,j} δ_t e_j + R̂_{2,j} μ_{C,j} δ_t ξ_j + R̂_{3,j} δ_t ζ_j)`。
 
-Lean 未定义的对象（`ΔΓ_ce`、`C_v(t_k)`、`ε(t_k)`、`ρ_s(t_k)`、精确解的时间差商、`R̂_{1,2,3}`）
+The free-water storage is the constant `p.rho * (1 - p.eps0)`; accordingly the
+storage-mismatch term has been deleted.
+Lean 未定义的对象（`ΔΓ_ce`、`C_v(t_k)`、`ε(t_k)`、精确解的时间差商、`R̂_{1,2,3}`）
 全部作为参数传入；`J5Lag.lean` 另用 `GamEx dTGamEx HEx` 显式定义完整
-`dGamCE = gamCEerr + gamCElag`。`ρ_s^k := p.rho * (1 − co.eps k j)`。 -/
+`dGamCE = gamCEerr + gamCElag`。 -/
 def J5 (p : Params) (dx dt : ℝ) (M : ℕ) (co : DiscCoeffs M N) (nc : NewCoeffs M N)
     {T Ca W Tex Caex Wex : ℕ → ℕ → ℝ} (k : ℕ)
     (dGam : ℕ → ℝ)
-    (CvEx dTEx epsEx dCaEx rhosEx dWEx R1 R2 R3 : ℕ → ℝ) : ℝ :=
+    (CvEx dTEx epsEx dCaEx dWEx R1 R2 R3 : ℕ → ℝ) : ℝ :=
   ip M dx dGam (fun j => co.lam k j * muT co nc k j * dtDiff dt (sub2 Tex T) k j
       - muC co nc k j * dtDiff dt (sub2 Caex Ca) k j
       + dtDiff dt (sub2 Wex W) k j)
@@ -150,8 +151,6 @@ def J5 (p : Params) (dx dt : ℝ) (M : ℕ) (co : DiscCoeffs M N) (nc : NewCoeff
         (fun j => muT co nc k j * dtDiff dt (sub2 Tex T) k j)
     + ip M dx (fun j => (co.eps k j - epsEx j) * dCaEx j)
         (fun j => muC co nc k j * dtDiff dt (sub2 Caex Ca) k j)
-    + ip M dx (fun j => (p.rho * (1 - co.eps k j) - rhosEx j) * dWEx j)
-        (fun j => dtDiff dt (sub2 Wex W) k j)
     + dx * (∑ j ∈ Finset.Ico 1 M,
         (R1 j * muT co nc k j * dtDiff dt (sub2 Tex T) k j
           + R2 j * muC co nc k j * dtDiff dt (sub2 Caex Ca) k j

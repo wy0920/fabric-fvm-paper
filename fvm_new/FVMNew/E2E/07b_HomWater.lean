@@ -18,14 +18,13 @@ theorem HomogeneousMacro.water_zero_of_hatGam (Z : HomogeneousMacro m pm S l)
   have hM : 1 ≤ m.M := by have := m.hM; omega
   -- The existing maximum principle is stated on `Grid = ℕ → ℝ`. Extend
   -- only the coefficients outside the physical stencil; no unknowns change.
-  let a (j : ℕ) := if j ≤ m.M then rhoSN pm S.W l j else 1
+  let a (j : ℕ) := if j ≤ m.M then rhoFree pm else 1
   let K (i : ℕ) := if i < m.M then dwFace pm S.W l i else 0
   apply FVM.W_step_zero hM m.dx_pos m.dt_pos (a := a) (K := K)
   · intro j
     by_cases hj : j ≤ m.M
-    · simp only [a, ite_eq_left hj, rhoSN, epsN]
-      apply mul_pos h.rho_pos (sub_pos.mpr _)
-      exact ((h.eps_le _ (box.W_low j hj) (box.W_high j hj)).trans h.epsMax_le_eps0).trans_lt h.eps0_lt_one
+    · simp only [a, ite_eq_left hj, rhoFree]
+      exact mul_pos h.rho_pos (sub_pos.mpr h.eps0_lt_one)
     · simp [a,hj]
   · intro i
     by_cases hi : i < m.M

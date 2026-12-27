@@ -35,19 +35,17 @@ theorem muT_ge_alphaTMin_div_lamMax (hyp : H1H2H3 m pm)
     (ht : 0 ≤ (k : ℝ) * m.dt) (htTe : (k : ℝ) * m.dt ≤ m.Te) :
     hyp.alphaTMin / hyp.lamMax ≤ muT m pm S k j := by
   have ha := (alphaT_bounds (m := m) (pm := pm) hyp S k j hT1 hT2 hC1 hC2).1
-  have he := one_sub_epsN_pos (m := m) (pm := pm) hyp S k j hW1 hW2
-  have heLe : 1 - epsN pm S.W k j ≤ 1 := by
-    have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j hW1 hW2).1
-    linarith [le_of_lt hyp.epsMin_pos, hb]
+  have he : 0 < 1 - pm.eps0 := sub_pos.mpr hyp.eps0_lt_one
+  have heLe : 1 - pm.eps0 ≤ 1 := by linarith [hyp.eps0_pos]
   have hlam := hyp.lam_ge ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx hxL ht htTe
   have hlamle := hyp.lam_le ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx hxL ht htTe
   have hdenpos : 0 < pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-      * (1 - epsN pm S.W k j) := mul_pos (lt_of_lt_of_le hyp.lamMin_pos hlam) he
+      * (1 - pm.eps0) := mul_pos (lt_of_lt_of_le hyp.lamMin_pos hlam) he
   have hlamMaxpos : 0 < hyp.lamMax := lt_of_lt_of_le hyp.lamMin_pos hyp.lamMin_le
   unfold muT
   rw [div_le_div_iff₀ hlamMaxpos hdenpos]
   have hdenle : pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-      * (1 - epsN pm S.W k j) ≤ hyp.lamMax := by
+      * (1 - pm.eps0) ≤ hyp.lamMax := by
     nlinarith [he.le, hlamle, hlam]
   nlinarith [mul_le_mul ha hdenle (le_of_lt hdenpos)
     (le_trans (le_of_lt (hyp.alphaTMin_pos)) ha)]
@@ -63,10 +61,8 @@ theorem muC_ge_alphaCaMin (hyp : H1H2H3 m pm)
     (hW2 : S.W k j ≤ hyp.Wmax + deltaA m pm hyp) :
     hyp.alphaCaMin ≤ muC m pm S k j := by
   have ha := (alphaCa_bounds (m := m) (pm := pm) hyp S k j hT1 hT2 hC1 hC2).1
-  have he := one_sub_epsN_pos (m := m) (pm := pm) hyp S k j hW1 hW2
-  have heLe : 1 - epsN pm S.W k j ≤ 1 := by
-    have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j hW1 hW2).1
-    linarith [le_of_lt hyp.epsMin_pos, hb]
+  have he : 0 < 1 - pm.eps0 := sub_pos.mpr hyp.eps0_lt_one
+  have heLe : 1 - pm.eps0 ≤ 1 := by linarith [hyp.eps0_pos]
   unfold muC
   rw [le_div_iff₀ he]
   nlinarith [mul_le_mul_of_nonneg_left heLe (le_trans (le_of_lt hyp.alphaCaMin_pos) ha),

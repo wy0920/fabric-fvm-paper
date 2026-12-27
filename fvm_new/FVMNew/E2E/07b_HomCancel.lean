@@ -31,7 +31,7 @@ theorem hom_sorption_radial (h : H1H2H3 m pm) (Z : HomogeneousMacro m pm S l) (R
     (hT : R.dT = Z.dT) (hCa : R.dCa = Z.dCa) (hF : R.dCfp = Z.dCfp) (hl : l ≤ m.N) (box : LayerInExpanded m pm h S l) :
     homSorption m pm S l Z = -((2/m.Rf^2)*normXRSq m Z.dCfp/m.dt + (2*pm.df/m.Rf^2)*normDrXRSq m Z.dCfp) := by
   have hc := Z.sorption_cancel (fun j hj => (h.lamMin_pos.trans_le (h.lam_ge _ _ (hx j hj).1 (hx j hj).2 (mul_nonneg (Nat.cast_nonneg l) m.dt_pos.le) (node_t_le m hl))).ne')
-    (fun j hj => (one_sub_epsN_pos h S l j (box.W_low j hj) (box.W_high j hj)).ne')
+    (fun _ _ => (sub_pos.mpr h.eps0_lt_one).ne')
   have hr := R.energy
   rw [hT,hCa,hF] at hr
   rw [hc]; congr 1

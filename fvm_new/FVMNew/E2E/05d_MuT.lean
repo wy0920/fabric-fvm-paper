@@ -40,8 +40,8 @@ theorem abs_muT_sub_le (S : FourVarSolution m pm) (k j : ℕ)
         + hyp.alphaTMax * (hyp.lamLip * m.dx
             + hyp.lamMax * hyp.epsLip * |S.W k j - S.W k (j + 1)|)
           / (hyp.lamMin * (1 - pm.eps0)) ^ 2 := by
-  let d : ℝ := 1 - epsN pm S.W k j
-  let e : ℝ := 1 - epsN pm S.W k (j + 1)
+  let d : ℝ := 1 - pm.eps0
+  let e : ℝ := 1 - pm.eps0
   let a : ℝ := pm.alphaT (S.T k j) (S.Ca k j)
   let b : ℝ := pm.alphaT (S.T k (j + 1)) (S.Ca k (j + 1))
   let l : ℝ := pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
@@ -51,8 +51,8 @@ theorem abs_muT_sub_le (S : FourVarSolution m pm) (k j : ℕ)
   let D0 : ℝ := 1 - pm.eps0
   let cmin : ℝ := hyp.lamMin * D0
   have hD0 : 0 < D0 := sub_pos.mpr hyp.eps0_lt_one
-  have hd : 0 < d := one_sub_epsN_pos (m := m) (pm := pm) hyp S k j hW1j hW2j
-  have he : 0 < e := one_sub_epsN_pos (m := m) (pm := pm) hyp S k (j + 1) hW1n hW2n
+  have hd : 0 < d := hD0
+  have he : 0 < e := hD0
   have hx0n : 0 ≤ (((j + 1 : ℕ) : ℝ) * m.dx) := by
     push_cast
     nlinarith [le_of_lt m.dx_pos]
@@ -62,12 +62,10 @@ theorem abs_muT_sub_le (S : FourVarSolution m pm) (k j : ℕ)
     nlinarith [hx1', le_of_lt m.dx_pos]
   have hdD : D0 ≤ d := by
     dsimp only [d, D0]
-    have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j hW1j hW2j).2
-    linarith [hb.trans hyp.epsMax_le_eps0]
+    exact le_rfl
   have heD : D0 ≤ e := by
     dsimp only [e, D0]
-    have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k (j + 1) hW1n hW2n).2
-    linarith [hb.trans hyp.epsMax_le_eps0]
+    exact le_rfl
   have hlam0 : hyp.lamMin ≤ l := by
     dsimp only [l]
     exact hyp.lam_ge ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx0 hx1j ht0 htTe
@@ -120,39 +118,27 @@ theorem abs_muT_sub_le (S : FourVarSolution m pm) (k j : ℕ)
         ≤ hyp.lamLip * (|((j : ℝ) * m.dx) - (((j + 1 : ℕ) : ℝ) * m.dx)|
             + |((k : ℝ) * m.dt) - ((k : ℝ) * m.dt)|) := hlamlip0
       _ = hyp.lamLip * m.dx := by rw [hxdist, ht0eq]; ring
-  have heps0 := hyp.eps_lip (S.W k j) (S.W k (j + 1)) hW1j hW2j hW1n hW2n
-  have hed : |e - d| = |pm.eps (S.W k j) - pm.eps (S.W k (j + 1))| := by
-    congr 1
-    dsimp only [e, d, epsN]
-    ring
   have hfc_bound : |f - c|
       ≤ hyp.lamLip * m.dx
           + hyp.lamMax * hyp.epsLip * |S.W k j - S.W k (j + 1)| := by
-    have hident : f - c = (kk - l) * e + l * (e - d) := by
+    have hident : f - c = (kk - l) * e := by
       dsimp only [f, c]
       ring
     rw [hident]
-    calc |(kk - l) * e + l * (e - d)|
-        ≤ |(kk - l) * e| + |l * (e - d)| := abs_add_le _ _
-      _ = |kk - l| * e + l * |e - d| := by
-        rw [abs_mul, abs_mul, abs_of_pos he, abs_of_pos (lt_of_lt_of_le hminpos hlam0)]
-      _ ≤ (hyp.lamLip * m.dx) * 1
-            + hyp.lamMax * (hyp.epsLip * |S.W k j - S.W k (j + 1)|) := by
-        have h1 : |kk - l| ≤ hyp.lamLip * m.dx := by
-          rw [abs_sub_comm]; exact hlamlip
-        have h2 : e ≤ 1 := by
-          dsimp only [e]
-          have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k (j + 1)
-            hW1n hW2n).1
-          linarith [hb, le_of_lt hyp.epsMin_pos]
-        have h4 : |e - d| ≤ hyp.epsLip * |S.W k j - S.W k (j + 1)| := by
-          rw [hed]; exact heps0
-        exact add_le_add
-          (mul_le_mul h1 h2 (le_of_lt he) (mul_nonneg hyp.lamLip_nonneg (le_of_lt m.dx_pos)))
-          (mul_le_mul hlam0le h4 (abs_nonneg _)
-            (le_trans (le_of_lt hminpos) (le_trans hlam0 hlam0le)))
-      _ = hyp.lamLip * m.dx
-            + hyp.lamMax * hyp.epsLip * |S.W k j - S.W k (j + 1)| := by ring
+    rw [abs_mul, abs_of_pos he]
+    have h1 : |kk - l| ≤ hyp.lamLip * m.dx := by
+      rw [abs_sub_comm]; exact hlamlip
+    have h2 : e ≤ 1 := by
+      dsimp only [e]
+      linarith [hyp.eps0_pos, hyp.eps0_lt_one]
+    have hstep := mul_le_mul h1 h2 (le_of_lt he)
+      (mul_nonneg hyp.lamLip_nonneg (le_of_lt m.dx_pos))
+    have hlamMaxnn : 0 ≤ hyp.lamMax :=
+      le_trans (le_of_lt hyp.lamMin_pos) hyp.lamMin_le
+    have heps_nonneg : 0 ≤ hyp.lamMax * hyp.epsLip
+        * |S.W k j - S.W k (j + 1)| :=
+      mul_nonneg (mul_nonneg hlamMaxnn hyp.epsLip_nonneg) (abs_nonneg _)
+    linarith
   have hdiv := abs_div_sub_div_le hcpos hfpos (a := a) (b := b) (c := c) (f := f)
   have hmu : muT m pm S k j - muT m pm S k (j + 1) = a / c - b / f := by
     unfold muT

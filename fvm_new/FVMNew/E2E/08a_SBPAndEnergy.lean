@@ -1137,7 +1137,7 @@ theorem abs_lam_time_step_le (hyp : H1H2H3 m pm) {k j : ℕ}
 
 /-- Denominator of `μ_T` at a node. -/
 def muTDen (m : MeshSpec) (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
-  pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) * (1 - epsN pm W k j)
+  pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) * (1 - pm.eps0)
 
 /-- Time increment of porosity at a fixed node. -/
 theorem abs_epsN_time_step_le (hyp : H1H2H3 m pm) (ex : ExactSolutionData m pm)
@@ -1168,66 +1168,26 @@ theorem abs_muTDen_time_step_le (hyp : H1H2H3 m pm)
           (hyp.epsLip * (m.dt * (reg.EWt + |dtErrW m ex S k j|))) := by
   let lam0 := pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
   let lam1 := pm.lam ((j : ℝ) * m.dx) (((k + 1 : ℕ) : ℝ) * m.dt)
-  let e0 := epsN pm S.W k j
-  let e1 := epsN pm S.W (k + 1) j
   have hlam := abs_lam_time_step_le (hyp := hyp) (k := k) (j := j) hk hx0 hxL
-  have he := abs_epsN_time_step_le hyp ex S reg hk hj hbox0 hbox1
-  have hk1 : k + 1 ≤ m.N := by omega
-  have ht1le := node_t_le m hk1
-  have ht1nonneg : 0 ≤ ((k + 1 : ℕ) : ℝ) * m.dt :=
-    mul_nonneg (Nat.cast_nonneg _) (le_of_lt m.dt_pos)
-  have hlamMax := hyp.lam_le (m := m) ((j : ℝ) * m.dx)
-    (((k + 1 : ℕ) : ℝ) * m.dt) hx0 hxL ht1nonneg ht1le
-  have hlamMin := hyp.lam_ge (m := m) ((j : ℝ) * m.dx)
-    (((k + 1 : ℕ) : ℝ) * m.dt) hx0 hxL ht1nonneg ht1le
-  have hlamNonneg : 0 ≤ lam1 := by
-    dsimp only [lam1]
-    exact le_trans (le_of_lt hyp.lamMin_pos) hlamMin
-  have he0le : e0 ≤ hyp.epsMax := by
-    dsimp only [e0]
-    exact (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j
-      (hbox0.W_low j hj) (hbox0.W_high j hj)).2
-  have h1pe : 0 ≤ 1 + e0 := by
-    have hlow := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j
-      (hbox0.W_low j hj) (hbox0.W_high j hj)).1
-    linarith [le_of_lt hyp.epsMin_pos]
-  have h1peMax : 1 + e0 ≤ 1 + hyp.epsMax := by linarith
-  have he0ge : hyp.epsMin ≤ e0 := by
-    dsimp only [e0]
-    exact (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j
-      (hbox0.W_low j hj) (hbox0.W_high j hj)).1
-  have h1me : 0 ≤ 1 - e0 := by
-    have hmaxle0 : hyp.epsMax < 1 := by linarith [hyp.epsMax_le_eps0, hyp.eps0_lt_one]
-    linarith
-  have h1meMax : 1 - e0 ≤ 1 + hyp.epsMax := by
-    linarith [le_of_lt hyp.epsMin_pos, he0ge]
-  have hEpsMaxNonneg : 0 ≤ hyp.epsMax :=
-    le_trans (le_of_lt hyp.epsMin_pos) hyp.epsMin_le
-  have hlamMaxNonneg : 0 ≤ hyp.lamMax :=
-    le_trans (le_of_lt hyp.lamMin_pos) hyp.lamMin_le
+  have hD0 : 0 < 1 - pm.eps0 := sub_pos.mpr hyp.eps0_lt_one
   have hEq : muTDen m pm S.W (k + 1) j - muTDen m pm S.W k j
-      = (1 - e0) * (lam1 - lam0) - lam1 * (e1 - e0) := by
-    dsimp only [muTDen, lam0, lam1, e0, e1]
+      = (1 - pm.eps0) * (lam1 - lam0) := by
+    dsimp only [muTDen, lam0, lam1]
     ring
-  rw [hEq]
-  have htri := abs_sub ((1 - e0) * (lam1 - lam0)) (lam1 * (e1 - e0))
-  refine htri.trans ?_
-  have h1 : |(1 - e0) * (lam1 - lam0)| ≤ (1 + hyp.epsMax) * (hyp.lamLip * m.dt) := by
-    rw [abs_mul, abs_of_nonneg h1me]
-    have := abs_lam_time_step_le (hyp := hyp) (k := k) (j := j) hk hx0 hxL
-    dsimp only [lam0, lam1]
-    exact mul_le_mul h1meMax this (abs_nonneg _) (by linarith)
-  have h2 : |lam1 * (e1 - e0)| ≤
-      hyp.lamMax * (hyp.epsLip * (m.dt * (reg.EWt + |dtErrW m ex S k j|))) := by
-    rw [abs_mul, abs_of_nonneg hlamNonneg]
-    have := abs_epsN_time_step_le hyp ex S reg hk hj hbox0 hbox1
-    dsimp only [e0, e1] at he ⊢
-    exact mul_le_mul hlamMax he (abs_nonneg _) hlamMaxNonneg
-  exact add_le_add h1 h2
+  rw [hEq, abs_mul, abs_of_pos hD0]
+  refine (mul_le_mul_of_nonneg_left hlam (le_of_lt hD0)).trans ?_
+  have hD0le : 1 - pm.eps0 ≤ 1 + hyp.epsMax := by
+    linarith [hyp.eps0_pos, le_of_lt hyp.epsMin_pos, hyp.epsMin_le]
+  refine (mul_le_mul_of_nonneg_right hD0le
+    (mul_nonneg hyp.lamLip_nonneg (le_of_lt m.dt_pos))).trans ?_
+  exact le_add_of_nonneg_right
+    (mul_nonneg (le_trans (le_of_lt hyp.lamMin_pos) hyp.lamMin_le)
+      (mul_nonneg hyp.epsLip_nonneg
+        (mul_nonneg (le_of_lt m.dt_pos) (add_nonneg reg.EWt_nonneg (abs_nonneg _)))))
 
 /-- Denominator of `μ_C` at a node. -/
 def muCDen (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
-  1 - epsN pm W k j
+  1 - pm.eps0
 
 /-- Time increment of the `μ_C` denominator. -/
 theorem abs_muCDen_time_step_le (hyp : H1H2H3 m pm)
@@ -1238,10 +1198,10 @@ theorem abs_muCDen_time_step_le (hyp : H1H2H3 m pm)
     |muCDen pm S.W (k + 1) j - muCDen pm S.W k j|
       ≤ hyp.epsLip * (m.dt * (reg.EWt + |dtErrW m ex S k j|)) := by
   unfold muCDen
-  have hEq : (1 - epsN pm S.W (k + 1) j) - (1 - epsN pm S.W k j)
-      = -(epsN pm S.W (k + 1) j - epsN pm S.W k j) := by ring
-  rw [hEq, abs_neg]
-  exact abs_epsN_time_step_le hyp ex S reg hk hj hbox0 hbox1
+  have hEq : (1 - pm.eps0) - (1 - pm.eps0) = 0 := by ring
+  rw [hEq, abs_zero]
+  exact mul_nonneg hyp.epsLip_nonneg
+    (mul_nonneg (le_of_lt m.dt_pos) (add_nonneg reg.EWt_nonneg (abs_nonneg _)))
 
 /-- Difference of two quotients with uniformly positive denominators. -/
 theorem abs_div_sub_div_le_den {a1 a0 d1 d0 m A : ℝ}
@@ -1304,25 +1264,15 @@ theorem abs_muT_time_step_le (hyp : H1H2H3 m pm)
   have ht1nn : 0 ≤ ((k + 1 : ℕ) : ℝ) * m.dt :=
     mul_nonneg (Nat.cast_nonneg _) (le_of_lt m.dt_pos)
   have hden0 : mT ≤ muTDen m pm S.W k j := by
-    have hl := hyp.lam_ge (m := m) ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-      hx0 hxL ht0nn ht0le
-    have hemax := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j
-      (hbox0.W_low j hj) (hbox0.W_high j hj)).2
-    have he0 : epsN pm S.W k j ≤ pm.eps0 := le_trans hemax hyp.epsMax_le_eps0
     dsimp only [muTDen, mT]
-    exact mul_le_mul hl (by linarith)
-      (by linarith [hyp.eps0_lt_one, he0])
-      (le_trans (le_of_lt hyp.lamMin_pos) hl)
+    exact mul_le_mul_of_nonneg_right
+      (hyp.lam_ge ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx0 hxL ht0nn ht0le)
+      (le_of_lt h1e0)
   have hden1 : mT ≤ muTDen m pm S.W (k + 1) j := by
-    have hl := hyp.lam_ge (m := m) ((j : ℝ) * m.dx)
-      (((k + 1 : ℕ) : ℝ) * m.dt) hx0 hxL ht1nn ht1le
-    have hemax := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S (k + 1) j
-      (hbox1.W_low j hj) (hbox1.W_high j hj)).2
-    have he0 : epsN pm S.W (k + 1) j ≤ pm.eps0 := le_trans hemax hyp.epsMax_le_eps0
     dsimp only [muTDen, mT]
-    exact mul_le_mul hl (by linarith)
-      (by linarith [hyp.eps0_lt_one, he0])
-      (le_trans (le_of_lt hyp.lamMin_pos) hl)
+    exact mul_le_mul_of_nonneg_right
+      (hyp.lam_ge ((j : ℝ) * m.dx) (((k + 1 : ℕ) : ℝ) * m.dt)
+        hx0 hxL ht1nn ht1le) (le_of_lt h1e0)
   have ha0 : |pm.alphaT (S.T k j) (S.Ca k j)| ≤ hyp.alphaTMax := by
     have hb := alphaT_bounds (m := m) (pm := pm) hyp S k j
       (hbox0.T_low j hj) (hbox0.T_high j hj)
@@ -1420,17 +1370,11 @@ theorem abs_muC_time_step_le (hyp : H1H2H3 m pm)
   let mC := 1 - pm.eps0
   have hmC : 0 < mC := sub_pos.mpr hyp.eps0_lt_one
   have hden0 : mC ≤ muCDen pm S.W k j := by
-    have hemax := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j
-      (hbox0.W_low j hj) (hbox0.W_high j hj)).2
-    have he0 : epsN pm S.W k j ≤ pm.eps0 := le_trans hemax hyp.epsMax_le_eps0
     dsimp only [muCDen, mC]
-    linarith
+    exact le_rfl
   have hden1 : mC ≤ muCDen pm S.W (k + 1) j := by
-    have hemax := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S (k + 1) j
-      (hbox1.W_low j hj) (hbox1.W_high j hj)).2
-    have he0 : epsN pm S.W (k + 1) j ≤ pm.eps0 := le_trans hemax hyp.epsMax_le_eps0
     dsimp only [muCDen, mC]
-    linarith
+    exact le_rfl
   have ha0 : |pm.alphaCa (S.T k j) (S.Ca k j)| ≤ hyp.alphaCaMax := by
     have hb := alphaCa_bounds (m := m) (pm := pm) hyp S k j
       (hbox0.T_low j hj) (hbox0.T_high j hj)

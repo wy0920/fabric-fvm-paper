@@ -130,7 +130,7 @@ theorem HomogeneousMacro.macro_test (Z : HomogeneousMacro m pm S l) :
 perturbation. Nonvanishing is used only at physical macro nodes. -/
 theorem HomogeneousMacro.sorption_cancel (Z : HomogeneousMacro m pm S l)
     (hlam : ∀ j ≤ m.M, pm.lam ((j:ℝ)*m.dx) ((l:ℝ)*m.dt) ≠ 0)
-    (hpor : ∀ j ≤ m.M, 1 - epsN pm S.W l j ≠ 0) :
+    (hpor : ∀ j ≤ m.M, 1 - pm.eps0 ≠ 0) :
     homSorption m pm S l Z = -FVM.ip m.M m.dx (fun j => hatQ m pm S l j Z.dCfp)
       (fun j => pm.alphaCa (S.T l j) (S.Ca l j)*Z.dCa j - pm.alphaT (S.T l j) (S.Ca l j)*Z.dT j) := by
   unfold homSorption FVM.ip; rw [← mul_neg, ← Finset.sum_neg_distrib]; congr 1

@@ -72,9 +72,7 @@ def gamSErr (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
 theorem gamSErr_decomp (m : MeshSpec) (pm : PhysModel)
     (ex : ExactSolutionData m pm) (S : FourVarSolution m pm) (k j : ℕ) :
     gamSErr m pm ex S k j
-      = (1 - epsN pm S.W k j) * qEta m pm ex S k j
-        + (epsN pm S.W k j - epsN pm ex.Wex k j)
-            * qHat m pm ex.Cfex k j := by
+      = (1 - pm.eps0) * qEta m pm ex S k j := by
   unfold gamSErr gamS qEta
   ring
 
@@ -97,18 +95,18 @@ theorem J1_eq_components (m : MeshSpec) (pm : PhysModel)
     J1 m pm ex S k = J1flux m pm ex S k + J1rad m pm ex S k + J1gam m pm ex S k :=
   rfl
 
-/-- The exact-flux correction from freezing the solid fraction at the numerical
-water content. The denominator comes from the numerical test weights. -/
+/-- With the constant sorption prefactor the former porosity-mismatch defect is
+identically zero.  The definition is retained only as a zero placeholder so
+that the assembly terms below keep their existing interfaces. -/
 def sorptionPorosityDefect (m : MeshSpec) (pm : PhysModel)
     (ex : ExactSolutionData m pm) (S : FourVarSolution m pm) (k j : ℕ) : ℝ :=
-  (epsN pm S.W k j - epsN pm ex.Wex k j) * qHat m pm ex.Cfex k j
-    / (1 - epsN pm S.W k j)
+  0
 
 /-- The `qEta` part of the sorption term cancels the tangent part of the radial
 boundary flux; no trace estimate on `dtErrEta` is needed for this cancellation. -/
 theorem J1_surface_cancel (ex : ExactSolutionData m pm) (S : FourVarSolution m pm)
     (k j : ℕ) (hlam : pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) ≠ 0)
-    (heps : 1 - epsN pm S.W k j ≠ 0) :
+    (heps : 1 - pm.eps0 ≠ 0) :
     qEta m pm ex S k j * dtErrEta m ex S k j m.Mr
       + (pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) * muT m pm S k j
             * dtErrT m ex S k j - muC m pm S k j * dtErrCa m ex S k j)
@@ -145,8 +143,8 @@ theorem J1_eq_radial_add_surface_remainders (hyp : H1H2H3 m pm)
   have hjM : j ≤ m.M := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
   have hlam := hyp.lamMin_pos.trans_le
     (hyp.lam_ge ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) (hx0 j hjM) (hxL j hjM) ht0 htTe)
-  have heps := one_sub_epsN_pos hyp S k j (hbox.W_low j hjM) (hbox.W_high j hjM)
-  rw [← mul_add, J1_surface_cancel ex S k j hlam.ne' heps.ne']
+  have heps : 1 - pm.eps0 ≠ 0 := (sub_pos.mpr hyp.eps0_lt_one).ne'
+  rw [← mul_add, J1_surface_cancel ex S k j hlam.ne' heps]
 
 /-- The defect is of the size of the current water error, provided the sampled
 exact flux is bounded. No future-layer numerical range hypothesis is used. -/
@@ -157,27 +155,12 @@ theorem abs_sorptionPorosityDefect_le (hyp : H1H2H3 m pm)
     {Q : ℝ} (hQ : |qHat m pm ex.Cfex k j| ≤ Q) :
     |sorptionPorosityDefect m pm ex S k j|
       ≤ (hyp.epsLip * Q / (1 - pm.eps0)) * |errW ex S k j| := by
-  have hw1 := hbox.W_low j hj
-  have hw2 := hbox.W_high j hj
-  have hwex := hrange.W_mem k hk j hj
-  have hdelta := hyp.delta_pos
-  have hdiff : |epsN pm S.W k j - epsN pm ex.Wex k j|
-      ≤ hyp.epsLip * |errW ex S k j| := by
-    simpa only [epsN, errW, abs_sub_comm (S.W k j) (ex.Wex k j)] using
-      hyp.eps_lip (S.W k j) (ex.Wex k j) hw1 hw2
-        (by linarith [hwex.1]) (by linarith [hwex.2])
-  have heps := (epsN_bounds_of_mem hyp S k j hw1 hw2).2.trans hyp.epsMax_le_eps0
-  have hd0 : 0 < 1 - pm.eps0 := sub_pos.mpr hyp.eps0_lt_one
-  have hd : 1 - pm.eps0 ≤ 1 - epsN pm S.W k j := sub_le_sub_left heps 1
   unfold sorptionPorosityDefect
-  rw [abs_div, abs_mul, abs_of_pos (hd0.trans_le hd)]
-  calc
-    _ ≤ (hyp.epsLip * |errW ex S k j| * Q) / (1 - pm.eps0) :=
-      div_le_div₀ (mul_nonneg (mul_nonneg hyp.epsLip_nonneg (abs_nonneg _))
-          ((abs_nonneg _).trans hQ))
-        (mul_le_mul hdiff hQ (abs_nonneg _)
-          (mul_nonneg hyp.epsLip_nonneg (abs_nonneg _))) hd0 hd
-    _ = _ := by ring
+  rw [abs_zero]
+  exact mul_nonneg
+    (div_nonneg (mul_nonneg hyp.epsLip_nonneg ((abs_nonneg _).trans hQ))
+      (le_of_lt (sub_pos.mpr hyp.eps0_lt_one)))
+    (abs_nonneg _)
 
 /-- Bound the sampled exact flux by the regularity of the exact radial samples
 and the actual radial residual. Bounding that residual uniformly is separate. -/
@@ -796,9 +779,7 @@ def J5lag (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
     * ((cvN m pm S.W S.Cfp k j - cvN m pm ex.Wex ex.Cfex k j)
           * dtDiff m.dt ex.Tex k j * muT m pm S k j * dtErrT m ex S k j
         + (epsN pm S.W k j - epsN pm ex.Wex k j)
-          * dtDiff m.dt ex.Caex k j * muC m pm S k j * dtErrCa m ex S k j
-        + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-          * dtDiff m.dt ex.Wex k j * dtErrW m ex S k j)
+          * dtDiff m.dt ex.Caex k j * muC m pm S k j * dtErrCa m ex S k j)
 
 /-- Interior truncation-residual part of `J5` (no trapezoid at interior nodes). -/
 def J5res (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
@@ -899,20 +880,18 @@ theorem weighted_water_interior_eq (S : FourVarSolution m pm)
     (hs : FourVarSchemeEqs m pm S) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) :
     m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-        * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+        * (rhoFree pm * (dtErrW m ex S k j) ^ 2)
       = m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
         * dtErrW m ex S k j
         * (rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
             - rhsWInt m pm S.T S.Ca S.W k j
-            + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-                * dtDiff m.dt ex.Wex k j
             + R3ex m pm ex k j) := by
   calc
     m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-        * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+        * (rhoFree pm * (dtErrW m ex S k j) ^ 2)
         = m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (dtErrW m ex S k j
-              * (rhoSN pm S.W k j * dtErrW m ex S k j)) := by
+              * (rhoFree pm * dtErrW m ex S k j)) := by
           congr 1
           apply Finset.sum_congr rfl
           intro j hj
@@ -921,8 +900,6 @@ theorem weighted_water_interior_eq (S : FourVarSolution m pm)
           * dtErrW m ex S k j
           * (rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
               - rhsWInt m pm S.T S.Ca S.W k j
-              + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-                  * dtDiff m.dt ex.Wex k j
               + R3ex m pm ex k j) := by
           congr 1
           apply Finset.sum_congr rfl
@@ -1040,49 +1017,41 @@ theorem weighted_vapor_right_eq (S : FourVarSolution m pm)
 theorem weighted_water_left_eq (S : FourVarSolution m pm)
     (hs : FourVarSchemeEqs m pm S) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) :
-    m.dx / 2 * (rhoSN pm S.W k 0 * (dtErrW m ex S k 0) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k 0) ^ 2)
       = m.dx / 2 * dtErrW m ex S k 0
         * (rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
             - rhsWLeft m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0)
-                * dtDiff m.dt ex.Wex k 0
             + R3Lex m pm ex k) := by
   have h := congrArg (fun x : ℝ =>
       (m.dx / 2) * dtErrW m ex S k 0 * x)
     (free_water_error_left (m := m) (pm := pm) S hs ex hk)
   calc
-    m.dx / 2 * (rhoSN pm S.W k 0 * (dtErrW m ex S k 0) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k 0) ^ 2)
         = (m.dx / 2) * dtErrW m ex S k 0
-            * (rhoSN pm S.W k 0 * dtErrW m ex S k 0) := by ring
+            * (rhoFree pm * dtErrW m ex S k 0) := by ring
     _ = (m.dx / 2) * dtErrW m ex S k 0
           * (rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
               - rhsWLeft m pm S.T S.Ca S.W k
-              + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0)
-                  * dtDiff m.dt ex.Wex k 0
               + R3Lex m pm ex k) := h
 
 theorem weighted_water_right_eq (S : FourVarSolution m pm)
     (hs : FourVarSchemeEqs m pm S) (ex : ExactSolutionData m pm)
     {k : ℕ} (hk : k < m.N) :
-    m.dx / 2 * (rhoSN pm S.W k m.M * (dtErrW m ex S k m.M) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k m.M) ^ 2)
       = m.dx / 2 * dtErrW m ex S k m.M
         * (rhsWRight m pm ex.Tex ex.Caex ex.Wex k
             - rhsWRight m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-                * dtDiff m.dt ex.Wex k m.M
             + R3Rex m pm ex k) := by
   have h := congrArg (fun x : ℝ =>
       (m.dx / 2) * dtErrW m ex S k m.M * x)
     (free_water_error_right (m := m) (pm := pm) S hs ex hk)
   calc
-    m.dx / 2 * (rhoSN pm S.W k m.M * (dtErrW m ex S k m.M) ^ 2)
+    m.dx / 2 * (rhoFree pm * (dtErrW m ex S k m.M) ^ 2)
         = (m.dx / 2) * dtErrW m ex S k m.M
-            * (rhoSN pm S.W k m.M * dtErrW m ex S k m.M) := by ring
+            * (rhoFree pm * dtErrW m ex S k m.M) := by ring
     _ = (m.dx / 2) * dtErrW m ex S k m.M
           * (rhsWRight m pm ex.Tex ex.Caex ex.Wex k
               - rhsWRight m pm S.T S.Ca S.W k
-              + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-                  * dtDiff m.dt ex.Wex k m.M
               + R3Rex m pm ex k) := h
 
 /-! ## Endpoint weight absorption retaining one error factor -/
@@ -1208,7 +1177,7 @@ def storageInterior (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm
   m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1),
     (cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2
       + epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2
-      + rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+      + rhoFree pm * (dtErrW m ex S k j) ^ 2)
 
 /-- Endpoint part of the tested macro storage (the two half trapezoid cells). -/
 def storageBoundary (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
@@ -1216,10 +1185,10 @@ def storageBoundary (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm
   m.dx / 2 *
     (cvN m pm S.W S.Cfp k 0 * muT m pm S k 0 * (dtErrT m ex S k 0) ^ 2
       + epsN pm S.W k 0 * muC m pm S k 0 * (dtErrCa m ex S k 0) ^ 2
-      + rhoSN pm S.W k 0 * (dtErrW m ex S k 0) ^ 2
+      + rhoFree pm * (dtErrW m ex S k 0) ^ 2
       + cvN m pm S.W S.Cfp k m.M * muT m pm S k m.M * (dtErrT m ex S k m.M) ^ 2
       + epsN pm S.W k m.M * muC m pm S k m.M * (dtErrCa m ex S k m.M) ^ 2
-      + rhoSN pm S.W k m.M * (dtErrW m ex S k m.M) ^ 2)
+      + rhoFree pm * (dtErrW m ex S k m.M) ^ 2)
 
 theorem storageLhs_eq_interior_add_boundary (S : FourVarSolution m pm)
     (ex : ExactSolutionData m pm) (k : ℕ) :
@@ -1228,7 +1197,7 @@ theorem storageLhs_eq_interior_add_boundary (S : FourVarSolution m pm)
   let F : ℕ → ℝ := fun j =>
     cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2
     + epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2
-    + rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2
+    + rhoFree pm * (dtErrW m ex S k j) ^ 2
   have hMtwo : 2 ≤ m.M := m.hM
   have h0 : FVM.trapW m.M 0 * F 0 = (1 / 2 : ℝ) * F 0 := by
     simp [FVM.trapW]
@@ -1306,8 +1275,6 @@ def storageInteriorRaw (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m
       + dtErrW m ex S k j
         * (rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
             - rhsWInt m pm S.T S.Ca S.W k j
-            + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-                * dtDiff m.dt ex.Wex k j
             + R3ex m pm ex k j))
 
 /-- Raw weighted right-hand side at the two macro endpoints. -/
@@ -1341,14 +1308,10 @@ def storageBoundaryRaw (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m
       + dtErrW m ex S k 0
         * (rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
             - rhsWLeft m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0)
-                * dtDiff m.dt ex.Wex k 0
             + R3Lex m pm ex k)
       + dtErrW m ex S k m.M
         * (rhsWRight m pm ex.Tex ex.Caex ex.Wex k
             - rhsWRight m pm S.T S.Ca S.W k
-            + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-                * dtDiff m.dt ex.Wex k m.M
             + R3Rex m pm ex k))
 
 /-- Exact aggregation of all nine weighted error equations. -/
@@ -1369,18 +1332,18 @@ theorem storage_raw_eq (S : FourVarSolution m pm)
         + m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2)
         + m.dx * ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-          * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+          * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
     unfold storageInterior
     have hsum : (∑ j ∈ Finset.Icc 1 (m.M - 1),
           (cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2
             + epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2
-            + rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2))
+            + rhoFree pm * (dtErrW m ex S k j) ^ 2))
         = ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
           * (cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2)
           + ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
             * (epsN pm S.W k j * muC m pm S k j * (dtErrCa m ex S k j) ^ 2)
           + ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-            * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+            * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
       conv_lhs => rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
       have hA : (∑ j ∈ Finset.Icc 1 (m.M - 1),
             cvN m pm S.W S.Cfp k j * muT m pm S k j * (dtErrT m ex S k j) ^ 2)
@@ -1399,9 +1362,9 @@ theorem storage_raw_eq (S : FourVarSolution m pm)
         rw [htw j hj]
         ring
       have hC : (∑ j ∈ Finset.Icc 1 (m.M - 1),
-            rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+            rhoFree pm * (dtErrW m ex S k j) ^ 2)
           = ∑ j ∈ Finset.Icc 1 (m.M - 1), FVM.trapW m.M j
-            * (rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2) := by
+            * (rhoFree pm * (dtErrW m ex S k j) ^ 2) := by
         apply Finset.sum_congr rfl
         intro j hj
         rw [htw j hj]
@@ -2664,8 +2627,7 @@ private theorem master_trap_split (m : MeshSpec) (f : Grid) :
 private def lagRaw (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
     (S : FourVarSolution m pm) (k j : ℕ) : ℝ :=
   (cvN m pm S.W S.Cfp k j - cvN m pm ex.Wex ex.Cfex k j) * dtDiff m.dt ex.Tex k j * muT m pm S k j * dtErrT m ex S k j +
-  (epsN pm S.W k j - epsN pm ex.Wex k j) * dtDiff m.dt ex.Caex k j * muC m pm S k j * dtErrCa m ex S k j +
-  (rhoSN pm S.W k j - rhoSN pm ex.Wex k j) * dtDiff m.dt ex.Wex k j * dtErrW m ex S k j
+  (epsN pm S.W k j - epsN pm ex.Wex k j) * dtDiff m.dt ex.Caex k j * muC m pm S k j * dtErrCa m ex S k j
 
 variable {m : MeshSpec} {pm : PhysModel}
 

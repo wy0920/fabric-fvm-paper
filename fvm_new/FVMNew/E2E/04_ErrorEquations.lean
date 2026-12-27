@@ -117,29 +117,27 @@ def rhsWInt (m : MeshSpec) (pm : PhysModel) (T Ca : ℕ → ℕ → ℝ)
 
 def R3ex (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
     (k j : ℕ) : ℝ :=
-  rhoSN pm ex.Wex k j * dtDiff m.dt ex.Wex k j
+  rhoFree pm * dtDiff m.dt ex.Wex k j
     - rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
 
 theorem free_water_error_interior
     (S : FourVarSolution m pm) (hs : FourVarSchemeEqs m pm S)
     (ex : ExactSolutionData m pm) {k j : ℕ}
     (hk : k < m.N) (hj1 : 1 ≤ j) (hjM : j ≤ m.M - 1) :
-    rhoSN pm S.W k j * dtErrW m ex S k j =
+    rhoFree pm * dtErrW m ex S k j =
       rhsWInt m pm ex.Tex ex.Caex ex.Wex k j
         - rhsWInt m pm S.T S.Ca S.W k j
-        + (rhoSN pm S.W k j - rhoSN pm ex.Wex k j)
-            * dtDiff m.dt ex.Wex k j
         + R3ex m pm ex k j := by
   have hnum := hs.free_interior k j hk hj1 hjM
   have hdt : dtErrW m ex S k j =
       dtDiff m.dt ex.Wex k j - dtDiff m.dt S.W k j := by
     simp [dtErrW, errW, dtDiff]
     ring
-  have hnum' : rhoSN pm S.W k j * dtDiff m.dt S.W k j =
+  have hnum' : rhoFree pm * dtDiff m.dt S.W k j =
       rhsWInt m pm S.T S.Ca S.W k j := by
     simpa [rhsWInt] using hnum
   have hex' : rhsWInt m pm ex.Tex ex.Caex ex.Wex k j =
-      rhoSN pm ex.Wex k j * dtDiff m.dt ex.Wex k j
+      rhoFree pm * dtDiff m.dt ex.Wex k j
         - R3ex m pm ex k j := by
     unfold R3ex
     ring
@@ -390,31 +388,30 @@ def rhsWRight (m : MeshSpec) (pm : PhysModel) (T Ca W : ℕ → ℕ → ℝ) (k 
 
 def R3Lex (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
     (k : ℕ) : ℝ :=
-  rhoSN pm ex.Wex k 0 * dtDiff m.dt ex.Wex k 0
+  rhoFree pm * dtDiff m.dt ex.Wex k 0
     - rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
 
 def R3Rex (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
     (k : ℕ) : ℝ :=
-  rhoSN pm ex.Wex k m.M * dtDiff m.dt ex.Wex k m.M
+  rhoFree pm * dtDiff m.dt ex.Wex k m.M
     - rhsWRight m pm ex.Tex ex.Caex ex.Wex k
 
 theorem free_water_error_left (S : FourVarSolution m pm) (hs : FourVarSchemeEqs m pm S)
     (ex : ExactSolutionData m pm) {k : ℕ} (hk : k < m.N) :
-    rhoSN pm S.W k 0 * dtErrW m ex S k 0 =
+    rhoFree pm * dtErrW m ex S k 0 =
       rhsWLeft m pm ex.Tex ex.Caex ex.Wex k
         - rhsWLeft m pm S.T S.Ca S.W k
-        + (rhoSN pm S.W k 0 - rhoSN pm ex.Wex k 0) * dtDiff m.dt ex.Wex k 0
         + R3Lex m pm ex k := by
   have hnum := hs.free_left k hk
   have hdt : dtErrW m ex S k 0 =
       dtDiff m.dt ex.Wex k 0 - dtDiff m.dt S.W k 0 := by
     simp [dtErrW, errW, dtDiff]
     ring
-  have hnum' : rhoSN pm S.W k 0 * dtDiff m.dt S.W k 0 =
+  have hnum' : rhoFree pm * dtDiff m.dt S.W k 0 =
       rhsWLeft m pm S.T S.Ca S.W k := by
     simpa [rhsWLeft] using hnum
   have hex' : rhsWLeft m pm ex.Tex ex.Caex ex.Wex k =
-      rhoSN pm ex.Wex k 0 * dtDiff m.dt ex.Wex k 0
+      rhoFree pm * dtDiff m.dt ex.Wex k 0
         - R3Lex m pm ex k := by
     unfold R3Lex
     ring
@@ -423,22 +420,20 @@ theorem free_water_error_left (S : FourVarSolution m pm) (hs : FourVarSchemeEqs 
 
 theorem free_water_error_right (S : FourVarSolution m pm) (hs : FourVarSchemeEqs m pm S)
     (ex : ExactSolutionData m pm) {k : ℕ} (hk : k < m.N) :
-    rhoSN pm S.W k m.M * dtErrW m ex S k m.M =
+    rhoFree pm * dtErrW m ex S k m.M =
       rhsWRight m pm ex.Tex ex.Caex ex.Wex k
         - rhsWRight m pm S.T S.Ca S.W k
-        + (rhoSN pm S.W k m.M - rhoSN pm ex.Wex k m.M)
-            * dtDiff m.dt ex.Wex k m.M
         + R3Rex m pm ex k := by
   have hnum := hs.free_right k hk
   have hdt : dtErrW m ex S k m.M =
       dtDiff m.dt ex.Wex k m.M - dtDiff m.dt S.W k m.M := by
     simp [dtErrW, errW, dtDiff]
     ring
-  have hnum' : rhoSN pm S.W k m.M * dtDiff m.dt S.W k m.M =
+  have hnum' : rhoFree pm * dtDiff m.dt S.W k m.M =
       rhsWRight m pm S.T S.Ca S.W k := by
     simpa [rhsWRight] using hnum
   have hex' : rhsWRight m pm ex.Tex ex.Caex ex.Wex k =
-      rhoSN pm ex.Wex k m.M * dtDiff m.dt ex.Wex k m.M
+      rhoFree pm * dtDiff m.dt ex.Wex k m.M
         - R3Rex m pm ex k := by
     unfold R3Rex
     ring

@@ -97,11 +97,11 @@ def Tdiss (m : MeshSpec) (ex : ExactSolutionData m pm)
 def muT (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm)
     (k j : ℕ) : ℝ :=
   pm.alphaT (S.T k j) (S.Ca k j) /
-    (pm.lam (j * m.dx) (k * m.dt) * (1 - epsN pm S.W k j))
+    (pm.lam (j * m.dx) (k * m.dt) * (1 - pm.eps0))
 
 def muC (m : MeshSpec) (pm : PhysModel) (S : FourVarSolution m pm)
     (k j : ℕ) : ℝ :=
-  pm.alphaCa (S.T k j) (S.Ca k j) / (1 - epsN pm S.W k j)
+  pm.alphaCa (S.T k j) (S.Ca k j) / (1 - pm.eps0)
 
 /-- Weighted macro gradient energy, with coefficients at layer `k` and errors
 at layer `k+1` (the paper's `H_mac^{k+1}`). -/

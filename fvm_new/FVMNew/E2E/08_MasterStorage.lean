@@ -65,7 +65,7 @@ def storageLhs (m : MeshSpec) (pm : PhysModel) (ex : ExactSolutionData m pm)
         * (dtErrT m ex S k j) ^ 2
       + epsN pm S.W k j * muC m pm S k j
         * (dtErrCa m ex S k j) ^ 2
-      + rhoSN pm S.W k j * (dtErrW m ex S k j) ^ 2)
+      + rhoFree pm * (dtErrW m ex S k j) ^ 2)
 
 /-- Pointwise expanded-box membership at one layer. -/
 structure LayerInExpanded (m : MeshSpec) (pm : PhysModel)
@@ -96,23 +96,21 @@ theorem storage_coeff_ge (hyp : H1H2H3 m pm) (S : FourVarSolution m pm)
     (htTe : (k : ℝ) * m.dt ≤ m.Te) :
     cmac hyp ≤ cvN m pm S.W S.Cfp k j * muT m pm S k j
       ∧ cmac hyp ≤ epsN pm S.W k j * muC m pm S k j
-      ∧ cmac hyp ≤ rhoSN pm S.W k j := by
+      ∧ cmac hyp ≤ rhoFree pm := by
   have hCv := hyp.Cv_ge (S.W k j) (cfAvg m S.Cfp k j) hW1 hW2 hCf1 hCf2
   have hlamMax_pos : 0 < hyp.lamMax := lt_of_lt_of_le hyp.lamMin_pos hyp.lamMin_le
   have hlam := hyp.lam_ge ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx hxL ht htTe
   have hlamle := hyp.lam_le ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) hx hxL ht htTe
-  have he := one_sub_epsN_pos (m := m) (pm := pm) hyp S k j hW1 hW2
-  have heLe : 1 - epsN pm S.W k j ≤ 1 := by
-    have hb := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j hW1 hW2).1
-    linarith [le_of_lt hyp.epsMin_pos, hb]
+  have he : 0 < 1 - pm.eps0 := sub_pos.mpr hyp.eps0_lt_one
+  have heLe : 1 - pm.eps0 ≤ 1 := by linarith [hyp.eps0_pos]
   have hμT : hyp.alphaTMin / hyp.lamMax ≤ muT m pm S k j := by
     have ha := (alphaT_bounds (m := m) (pm := pm) hyp S k j hT1 hT2 hC1 hC2).1
     have hdenpos : 0 < pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-        * (1 - epsN pm S.W k j) := mul_pos (lt_of_lt_of_le hyp.lamMin_pos hlam) he
+        * (1 - pm.eps0) := mul_pos (lt_of_lt_of_le hyp.lamMin_pos hlam) he
     have hdenle : pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-        * (1 - epsN pm S.W k j) ≤ hyp.lamMax := by
+        * (1 - pm.eps0) ≤ hyp.lamMax := by
       have h1 : pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt)
-          * (1 - epsN pm S.W k j) ≤ pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) := by
+          * (1 - pm.eps0) ≤ pm.lam ((j : ℝ) * m.dx) ((k : ℝ) * m.dt) := by
         nlinarith [he.le, hlamle, hlam]
       exact h1.trans hlamle
     unfold muT
@@ -131,18 +129,15 @@ theorem storage_coeff_ge (hyp : H1H2H3 m pm) (S : FourVarSolution m pm)
     have hmuC : hyp.alphaCaMin ≤ muC m pm S k j := by
       unfold muC
       rw [le_div_iff₀ he]
-      nlinarith [mul_le_mul hα.1 heLe (le_of_lt he)
-        (le_trans (le_of_lt hyp.alphaCaMin_pos) hα.1)]
+      nlinarith [hα.1, he, hyp.alphaCaMin_pos]
     have hprod : hyp.epsMin * hyp.alphaCaMin ≤ epsN pm S.W k j * muC m pm S k j :=
       mul_le_mul hεge hmuC (le_of_lt hyp.alphaCaMin_pos) (le_trans (le_of_lt hyp.epsMin_pos) hεge)
     exact le_trans (le_trans (min_le_right _ _) (min_le_left _ _)) hprod
-  have hρ : cmac hyp ≤ rhoSN pm S.W k j := by
+  have hρ : cmac hyp ≤ rhoFree pm := by
     have hεle := (epsN_bounds_of_mem (m := m) (pm := pm) hyp S k j hW1 hW2).2
-    have hε0 : epsN pm S.W k j ≤ pm.eps0 := hεle.trans hyp.epsMax_le_eps0
-    have hprod : pm.rho * (1 - pm.eps0) ≤ rhoSN pm S.W k j := by
-      unfold rhoSN
-      have h1 : 1 - pm.eps0 ≤ 1 - epsN pm S.W k j := by linarith
-      exact mul_le_mul_of_nonneg_left h1 (le_of_lt hyp.rho_pos)
+    have hprod : pm.rho * (1 - pm.eps0) ≤ rhoFree pm := by
+      unfold rhoFree
+      exact le_rfl
     exact le_trans (le_trans (min_le_right _ _) (min_le_right _ _)) hprod
   exact ⟨hcvmu, hεmu, hρ⟩
 
@@ -163,7 +158,7 @@ theorem storageLhs_ge (hyp : H1H2H3 m pm) (ex : ExactSolutionData m pm)
   let vW : ℕ → ℝ := fun j => dtErrW m ex S k j
   let aT : ℕ → ℝ := fun j => cvN m pm S.W S.Cfp k j * muT m pm S k j
   let aC : ℕ → ℝ := fun j => epsN pm S.W k j * muC m pm S k j
-  let aW : ℕ → ℝ := fun j => rhoSN pm S.W k j
+  let aW : ℕ → ℝ := fun j => rhoFree pm
   have hsum := weighted_storage_sum_ge m.M
     (fun j => FVM.trapW m.M j) vT vC vW aT aC aW (cmac hyp)
     (fun j hj => FVM.trapW_nonneg m.M j) (le_of_lt (cmac_pos hyp))

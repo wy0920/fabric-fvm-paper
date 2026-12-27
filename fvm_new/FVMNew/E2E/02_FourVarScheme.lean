@@ -55,8 +55,11 @@ def dwN (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
 def Dnode (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
   pm.Da * epsN pm W k j / pm.tau
 
-def rhoSN (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
-  pm.rho * (1 - epsN pm W k j)
+/-- Constant free-water storage coefficient `ρ(1−ε₀)`.  It is not evaluated at
+the time layer; the layer-dependent `epsN` is used only for vapor storage and
+the property closures. -/
+def rhoFree (pm : PhysModel) : ℝ :=
+  pm.rho * (1 - pm.eps0)
 
 def epsFace (pm : PhysModel) (W : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
   avg (fun i => epsN pm W k i) j
@@ -113,10 +116,10 @@ def qHat (m : MeshSpec) (pm : PhysModel) (Cfp : ℕ → ℕ → ℕ → ℝ)
         radDiff m.dr (Cfp (k + 1) j) (m.Mr - 1)
       + e2eRadW m m.Mr * ((Cfp (k + 1) j m.Mr - Cfp k j m.Mr) / m.dt))
 
-/-- Conservative sorption rate `Γ_{s,j}^{k+1} = (1−ε_j^k) qhat_j^{k+1}`. -/
+/-- Conservative sorption rate `Γ_{s,j}^{k+1} = (1−ε₀) qhat_j^{k+1}`. -/
 def gamS (m : MeshSpec) (pm : PhysModel) (W : ℕ → ℕ → ℝ)
     (Cfp : ℕ → ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
-  (1 - epsN pm W k j) * qHat m pm Cfp k j
+  (1 - pm.eps0) * qHat m pm Cfp k j
 
 /-- The four-variable discrete solution: macro nodal values plus the radial
 profile.  `T`, `Ca`, and `W` are indexed by `(k,j)`; `Cfp` by `(k,j,i)`. -/
@@ -148,7 +151,7 @@ structure FourVarSchemeEqs (m : MeshSpec) (pm : PhysModel)
           DeltaX m.dx (S.Ca (k + 1)) j
       - (gamLin pm S.T S.Ca S.W k j + gamS m pm S.W S.Cfp k j)
   free_interior : ∀ k j, k < m.N → 1 ≤ j → j ≤ m.M - 1 →
-    rhoSN pm S.W k j * dtDiff m.dt S.W k j =
+    rhoFree pm * dtDiff m.dt S.W k j =
       diffDiv m.dx (fun i => dwFace pm S.W k i) (S.W (k + 1)) j
       - divX m.dx (fun i => dwFace pm S.W k i) j *
           DeltaX m.dx (S.W (k + 1)) j
@@ -185,11 +188,11 @@ structure FourVarSchemeEqs (m : MeshSpec) (pm : PhysModel)
           - Dnode pm S.W k m.M * dxDiff m.dx (S.Ca (k + 1)) (m.M - 1))
       - (gamLin pm S.T S.Ca S.W k m.M + gamS m pm S.W S.Cfp k m.M)
   free_left : ∀ k, k < m.N →
-    rhoSN pm S.W k 0 * dtDiff m.dt S.W k 0 =
+    rhoFree pm * dtDiff m.dt S.W k 0 =
       (2 / m.dx) * dwFace pm S.W k 0 * dxDiff m.dx (S.W (k + 1)) 0
       + gamLin pm S.T S.Ca S.W k 0
   free_right : ∀ k, k < m.N →
-    rhoSN pm S.W k m.M * dtDiff m.dt S.W k m.M =
+    rhoFree pm * dtDiff m.dt S.W k m.M =
       -(2 / m.dx) * dwFace pm S.W k (m.M - 1) *
           dxDiff m.dx (S.W (k + 1)) (m.M - 1)
       + gamLin pm S.T S.Ca S.W k m.M

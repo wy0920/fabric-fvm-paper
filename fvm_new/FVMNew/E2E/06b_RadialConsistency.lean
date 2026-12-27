@@ -453,7 +453,7 @@ theorem abs_surfaceFlux_le {ex : ExactSolutionData m pm}
 the exact water content and radial flux at that same layer. -/
 def ExactRadialPDEData.surfaceSorption {ex : ExactSolutionData m pm}
     (d : ExactRadialPDEData m pm ex) (k j : ℕ) : ℝ :=
-  (1 - epsN pm ex.Wex (k + 1) j) * d.surfaceFlux k j
+  (1 - pm.eps0) * d.surfaceFlux k j
 
 /-- Uniform bound for replacing the continuous sorption source by the scheme
 source evaluated on exact samples. -/
@@ -471,31 +471,24 @@ theorem abs_gamS_sub_surfaceSorption_le {ex : ExactSolutionData m pm}
     {k j : ℕ} (hk : k < m.N) (hj : j ≤ m.M) :
     |gamS m pm ex.Wex ex.Cfex k j - d.surfaceSorption k j|
       ≤ s.sorptionErrorBound hyp reg := by
-  let e := epsN pm ex.Wex k j
-  let e' := epsN pm ex.Wex (k + 1) j
   let q := qHat m pm ex.Cfex k j
   let Q := d.surfaceFlux k j
   have hw := hrange.W_mem k hk.le j hj
   have hw' := hrange.W_mem (k + 1) (Nat.succ_le_of_lt hk) j hj
   have hlo : hyp.Wmin - hyp.delta ≤ ex.Wex k j := by linarith [hyp.delta_pos, hw.1]
   have hhi : ex.Wex k j ≤ hyp.Wmax + hyp.delta := by linarith [hyp.delta_pos, hw.2]
-  have hge : hyp.epsMin ≤ e := hyp.eps_ge _ hlo hhi
-  have hle : e ≤ hyp.epsMax := hyp.eps_le _ hlo hhi
-  have he0 : 0 ≤ 1 - e := by linarith [hle.trans hyp.epsMax_le_eps0, hyp.eps0_lt_one]
-  have he1 : 1 - e ≤ 1 := by linarith [hyp.epsMin_pos]
-  have he' : |e' - e| ≤ hyp.epsLip * (m.dt * reg.EWt) := by
-    have hL := hyp.eps_lip (ex.Wex (k + 1) j) (ex.Wex k j)
-      (by linarith [hyp.delta_pos, hw'.1]) (by linarith [hyp.delta_pos, hw'.2]) hlo hhi
-    exact hL.trans (mul_le_mul_of_nonneg_left (reg.W_time k hk j hj) hyp.epsLip_nonneg)
-  change |(1 - e) * q - (1 - e') * Q| ≤ _
-  rw [show (1 - e) * q - (1 - e') * Q = (1 - e) * (q - Q) + (e' - e) * Q by ring]
+  change |(1 - pm.eps0) * q - (1 - pm.eps0) * Q| ≤ _
+  rw [← mul_sub, abs_mul, abs_of_pos (sub_pos.mpr hyp.eps0_lt_one)]
   unfold ExactRadialSurfaceData.sorptionErrorBound
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-  · rw [abs_mul, abs_of_nonneg he0]
-    exact (mul_le_of_le_one_left (abs_nonneg _) he1).trans (abs_qHat_sub_surfaceFlux_le s hk hj)
-  · rw [abs_mul]
-    exact mul_le_mul he' (abs_surfaceFlux_le s hk hj) (abs_nonneg _)
-      (mul_nonneg hyp.epsLip_nonneg (mul_nonneg m.dt_pos.le reg.EWt_nonneg))
+  have hle1 : 1 - pm.eps0 ≤ 1 := by linarith [hyp.eps0_pos]
+  have hq := abs_qHat_sub_surfaceFlux_le s hk hj
+  have hfactor : (1 - pm.eps0) * |q - Q| ≤ |q - Q| := by
+    nlinarith [abs_nonneg (q - Q)]
+  refine (hfactor.trans hq).trans ?_
+  exact le_add_of_nonneg_right
+    (mul_nonneg (mul_nonneg hyp.epsLip_nonneg (mul_nonneg m.dt_pos.le reg.EWt_nonneg))
+      (mul_nonneg (by norm_num)
+        (add_nonneg s.Mt1_nonneg (mul_nonneg (abs_nonneg _) s.Mr2_nonneg))))
 
 /-- Replacing the continuous surface source by the conservative scheme source
 in the *actual* temperature and vapor defects costs `O(dr²+dt)`, also at
