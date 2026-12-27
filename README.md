@@ -1,7 +1,7 @@
-# Lean 4 formalization
+# MATLAB and Lean 4: fabric FVM paper
 
-Lean 4 formalization accompanying the manuscript
-*A Semi-Implicit Finite Volume Scheme with Convergence Analysis for Coupled
+MATLAB numerical experiments and Lean 4 formalization accompanying the manuscript
+*A Linearly Implicit Finite Volume Scheme with Convergence Analysis for Coupled
 Heat and Moisture Transfer in Fabrics*.
 
 This repository contains one final proof development. Its entry point is
@@ -9,6 +9,26 @@ This repository contains one final proof development. Its entry point is
 theorem [`FVMNew.E2E.theorem1_e2e`](fvm_new/FVMNew/E2E/12_Theorem1.lean#L193)
 and the consolidated Proposition 1 result
 [`FVMNew.E2E.proposition1_e2e`](fvm_new/FVMNew/E2E/13_Proposition1.lean#L194).
+
+## MATLAB numerical experiments
+
+The `matlab/` directory contains two self-contained MATLAB scripts:
+
+* `matlab/Example1_MMS.m` reproduces Tables 3 and 4 and Figures 1 and 2 of the
+  manuscript. It runs the manufactured-solution convergence study.
+* `matlab/Example2_Viscose.m` reproduces Table 5 and Figure 3 of the
+  manuscript. Calling `Example2_Viscose(true)` additionally runs the optional
+  dry-to-wet front check.
+
+Run them from the `matlab/` directory:
+
+```matlab
+Example1_MMS
+Example2_Viscose
+```
+
+Both scripts write figures to `matlab/figs/`. They use `exportgraphics`, so
+MATLAB R2020a or newer is required.
 
 ## Main result
 
@@ -111,6 +131,8 @@ principal proof stages. Each positive report must contain exactly
 * `fvm_new/FVMNew.lean` — library entry point importing the final theorem and
   the Proposition 1 wrapper.
 * `fvm_new/Stage0Audit.lean` — axiom audit.
+* `matlab/Example1_MMS.m`, `matlab/Example2_Viscose.m` — self-contained MATLAB
+  numerical experiments reproducing the manuscript tables and figures.
 * `scripts/verify.ps1`, `scripts/verify.sh` — build, source-scan and axiom
   verification scripts.
 
