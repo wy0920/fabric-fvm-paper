@@ -35,12 +35,6 @@ MATLAB R2020a or newer is required.
 `FVMNew.E2E.theorem1_e2e` states the following for the four-field finite-volume
 scheme.
 
-The free-water storage weight is the constant `rho * (1 - eps0)`, the sorption
-rate uses `(1 - eps0)`, and the thermodynamic weights are
-`muT = alphaT / (lam * (1 - eps0))` and `muC = alphaCa / (1 - eps0)`.
-Accordingly, the former layer-dependent storage coefficient and the associated
-mismatch terms are absent from the scheme and its error equations.
-
 * Given a sampled exact solution satisfying the explicit range, regularity,
   quadrature and radial-PDE interfaces, an admissible initial state, and the
   sampled macroscopic truncation bounds `TruncationHyp`, the scheme admits a
